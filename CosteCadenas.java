@@ -72,5 +72,12 @@ public class CosteCadenas {
                 return;
             }
         } 
+        RamificacionPoda rp = new RamificacionPoda(datos);
+        Nodo solucion = rp.resolver();
+        out.println(solucion.getCostes());
+
+        if(out != System.out){
+            out.close();
+        }
     }
 }

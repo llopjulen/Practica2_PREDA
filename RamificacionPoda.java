@@ -1,0 +1,100 @@
+import java.util.ArrayList;
+import java.util.PriorityQueue;
+
+public class RamificacionPoda {
+    private final Entrada datos;
+    
+
+    public RamificacionPoda(Entrada datos){
+        this.datos = datos;
+    }
+
+    private ArrayList <Nodo> generarHijos(Nodo nodo){
+
+        ArrayList<Nodo>hijos = new ArrayList<>();
+        String actual = nodo.getCadenaActual();
+        int k = nodo.getCarCoincidentes();
+
+        /* Caso 1: las dos cadenas tienen letra en la posición k → se comparan si coinciden: se avanza sin coste (un solo hijo)
+           si no coinciden: se ramifica con las cuatro operaciones (borrado, sustitución, inserción e intercambio */
+
+        if(k < actual.length() && k < datos.getY().length()){
+            if(actual.charAt(k) == datos.getY().charAt(k)){
+                hijos.add(new Nodo(actual, k+1, nodo.getCostes(), nodo, "Coinciden"));
+            } else {
+                String nueva = actual.substring(0, k) + actual.substring(k+1);          //Nueva cadena con el caracter borrado (el k+1 salta el caracter a sustituir)
+                char c = actual.charAt(k);                                              //Caracter borrado
+                hijos.add(new Nodo(nueva, k, nodo.getCostes() + datos.getCosteBorrado(), nodo, "Borrado de: " + c));
+
+                char d = datos.getY().charAt(k);        //copio la letra de Y que quiero poner
+                String sustituida = actual.substring(0,k) + d + actual.substring(k + 1);
+                hijos.add(new Nodo(sustituida, k+1, nodo.getCostes() + datos.getCosteSustitucion(), nodo, "Sustitución de: " + c + " por: " + d));
+
+                String insertada = actual.substring(0,k) + d + actual.substring(k);
+                hijos.add(new Nodo(insertada, k + 1, nodo.getCostes() + datos.getCosteInsercion(), nodo, "Inserción de: " + d + " en: " + k));
+                
+                for(int j= k+1; j<actual.length(); j++){
+                    if(actual.charAt(j) == d){
+                        //tengo un String y quiero intercambiar dos letras, pero un String es inmutable, necesito pasarlo a char
+                        char[] letras = actual.toCharArray();
+                        char aux;
+                        aux = letras[k];
+                        letras[k] = letras[j];
+                        letras[j] = aux;
+
+                        String intercambiada = new String(letras);
+                        hijos.add(new Nodo(intercambiada, k + 1, nodo.getCostes() + datos.getCosteIntercambio(), nodo, "Intercambio de las letras: " + aux + " y: " + letras[k]));
+                    }
+                }
+            }
+            /*Caso 2: actual se ha acabado pero a Y le faltan letras: solo puedo insertar la letra Y[k] */
+        } else if(k >= actual.length() && k < datos.getY().length()){
+            char d = datos.getY().charAt(k);
+            String insertada = actual.substring(0, k) + d + actual.substring(k);
+            hijos.add(new Nodo(insertada, k+1, nodo.getCostes() + datos.getCosteInsercion(), nodo, "Inserción de: " + d + " en: " + k));
+
+            /*Caso 3: Y se ha acabado pero a actual le sobran letras: solo puedo borrar la letra actual[k]*/
+        } else if(k < actual.length() && k >= datos.getY().length()) {
+            char b = actual.charAt(k);
+            String borrado = actual.substring(0,k) + actual.substring(k+1);
+            hijos.add(new Nodo(borrado, k, nodo.getCostes() + datos.getCosteBorrado(), nodo, "Borrado de: " + b));
+        }
+
+        
+        return hijos;
+    } 
+
+    public Nodo resolver(){
+        //Nodo inicial, sin padre, cadena X, k=0, coste 0
+        Nodo inicial = new Nodo(datos.getX(), 0, 0, null, "Inicio");
+
+        //cola de nodos vivos, ordenanda por coste
+        PriorityQueue<Nodo> vivos = new PriorityQueue<>((a,b) -> Integer.compare(a.getCostes(), b.getCostes()));
+
+        int mejorCoste = Integer.MAX_VALUE;
+        Nodo mejorNodo = null;
+
+        //meto el nodo inicial en la cola
+        vivos.add(inicial);
+
+        while (!vivos.isEmpty()){
+            Nodo n = vivos.poll();
+            if(n.getCostes()>=mejorCoste){
+                //Mientras no hay solucion, mejorCoste es infinito, asi la condicion no se cumple nunca y no se poda nada
+                continue; //Me salto el resto de codigo de la vuelta y voy a sacar el nodo siguiente
+            }
+            if(n.getCarCoincidentes() == n.getCadenaActual().length() && n.getCarCoincidentes() == datos.getY().length()){
+                mejorCoste = n.getCostes();
+                mejorNodo = n;
+            } else {
+                for(Nodo h : generarHijos(n)){
+                    if (h.getCostes() < mejorCoste){
+                        vivos.add(h);
+                    }
+                }
+            }       
+        }
+
+        return mejorNodo;
+    }
+}
