@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.PriorityQueue;
 
 public class RamificacionPoda {
@@ -96,5 +97,22 @@ public class RamificacionPoda {
         }
 
         return mejorNodo;
+    }
+
+    //Camino de palabras seguido hasta la solución
+    public ArrayList<String> camino (Nodo solucion){
+        ArrayList<String> pasos = new ArrayList<>();
+        Nodo nodo = solucion;
+
+        while (nodo != null){
+            //si es el nodo inicial apunto a la cadena o si su cadena es distinta a la de su padre
+            if(nodo.getPadre() == null || !nodo.getCadenaActual().equals(nodo.getPadre().getCadenaActual())){
+                pasos.add(nodo.getCadenaActual());
+            }
+            nodo = nodo.getPadre(); //subo un nivel
+        }
+
+        Collections.reverse(pasos);         //Doy la vuelta de X a Y porque subo desde el hijo hasta el padre
+        return pasos;
     }
 }
