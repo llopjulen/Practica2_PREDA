@@ -115,4 +115,19 @@ public class RamificacionPoda {
         Collections.reverse(pasos);         //Doy la vuelta de X a Y porque subo desde el hijo hasta el padre
         return pasos;
     }
+
+    /*Estimacion optimista del coste que aun falta desde este nodo
+      Solo miro las letras sin resolver (desde k): si sobran letras hay que borrar
+      la diferencia y si faltan hay que insertarlas. Sustituir e intercambiar
+      no cambian longitud de la cadena asi que no se paga menos que esto*/
+    private int estimacion(Nodo n){
+        int restoActual = n.getCadenaActual().length() - n.getCarCoincidentes();
+        int restoY = datos.getY().length() - n.getCarCoincidentes();
+
+        if (restoActual > restoY){
+            return (restoActual - restoY) * datos.getCosteBorrado();
+        } else {
+            return (restoY-restoActual) *datos.getCosteInsercion()
+        }
+    }
 }
