@@ -53,13 +53,6 @@ public class CosteCadenas {
             return;
         }
 
-        System.out.println("X = " + datos.getX());
-        System.out.println("Y = " + datos.getY());
-        System.out.println("Coste Borrado = " + datos.getCosteBorrado());
-        System.out.println("Coste Inserción = " + datos.getCosteInsercion());
-        System.out.println("Coste Sustitución = " + datos.getCosteSustitucion());
-        System.out.println("Coste Intercambio= " + datos.getCosteIntercambio());
-
         if(salida != null){
             File salidaFile = new File(salida);
             if(salidaFile.exists()){
@@ -72,8 +65,12 @@ public class CosteCadenas {
                 return;
             }
         } 
-        RamificacionPoda rp = new RamificacionPoda(datos);
+        RamificacionPoda rp = new RamificacionPoda(datos, traza, out);
         Nodo solucion = rp.resolver();
+        
+        for(String paso : rp.camino(solucion)){
+            out.println(paso);
+        }
         out.println(solucion.getCostes());
 
         if(out != System.out){

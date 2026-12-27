@@ -1,13 +1,18 @@
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.PriorityQueue;
+import java.io.*;
 
 public class RamificacionPoda {
     private final Entrada datos;
+    private final boolean traza;
+    private final PrintStream out;
     
 
-    public RamificacionPoda(Entrada datos){
+    public RamificacionPoda(Entrada datos, boolean traza, PrintStream out){
         this.datos = datos;
+        this.traza = traza;
+        this.out = out;
     }
 
     private ArrayList <Nodo> generarHijos(Nodo nodo){
@@ -16,7 +21,7 @@ public class RamificacionPoda {
         String actual = nodo.getCadenaActual();
         int k = nodo.getCarCoincidentes();
 
-        /* Caso 1: las dos cadenas tienen letra en la posición k → se comparan si coinciden: se avanza sin coste (un solo hijo)
+        /* Caso 1: las dos cadenas tienen letra en la posición k -> se comparan si coinciden: se avanza sin coste (un solo hijo)
            si no coinciden: se ramifica con las cuatro operaciones (borrado, sustitución, inserción e intercambio */
 
         if(k < actual.length() && k < datos.getY().length()){
@@ -70,7 +75,7 @@ public class RamificacionPoda {
         Nodo inicial = new Nodo(datos.getX(), 0, 0, null, "Inicio");
 
         //cola de nodos vivos, ordenanda por coste
-        PriorityQueue<Nodo> vivos = new PriorityQueue<>((a,b) -> Integer.compare(a.getCostes(), b.getCostes()));
+        PriorityQueue<Nodo> vivos = new PriorityQueue<>((a,b) -> Integer.compare(a.getCostes() + estimacion(a), b.getCostes() + estimacion(b)));
 
         int mejorCoste = Integer.MAX_VALUE;
         Nodo mejorNodo = null;
@@ -80,22 +85,38 @@ public class RamificacionPoda {
 
         while (!vivos.isEmpty()){
             Nodo n = vivos.poll();
-            if(n.getCostes()>=mejorCoste){
+            
+            if(traza){
+                out.println("Saco: " + n.getCadenaActual() + " (k=" + n.getCarCoincidentes() + ", coste= "
+                +n.getCostes() + ", estimacion=" + estimacion(n) + ")");
+            }
+            if(n.getCostes() + estimacion(n)>=mejorCoste){
+
+                if(traza){
+                    out.println("   Podado");
+                }
                 //Mientras no hay solucion, mejorCoste es infinito, asi la condicion no se cumple nunca y no se poda nada
                 continue; //Me salto el resto de codigo de la vuelta y voy a sacar el nodo siguiente
             }
             if(n.getCarCoincidentes() == n.getCadenaActual().length() && n.getCarCoincidentes() == datos.getY().length()){
                 mejorCoste = n.getCostes();
                 mejorNodo = n;
+
+                if(traza){
+                    out.println("   Solucion con coste " + mejorCoste);
+                }
             } else {
                 for(Nodo h : generarHijos(n)){
-                    if (h.getCostes() < mejorCoste){
+                    if (h.getCostes() + estimacion(h) < mejorCoste){
                         vivos.add(h);
+
+                        if(traza){
+                            out.println("   Hijo: " + h.getAcciones() + " -> " + h.getCadenaActual());
+                        }
                     }
                 }
             }       
         }
-
         return mejorNodo;
     }
 
@@ -127,7 +148,7 @@ public class RamificacionPoda {
         if (restoActual > restoY){
             return (restoActual - restoY) * datos.getCosteBorrado();
         } else {
-            return (restoY-restoActual) *datos.getCosteInsercion()
+            return (restoY-restoActual) *datos.getCosteInsercion();
         }
     }
 }

@@ -1,0 +1,322 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage[margin=2.5cm]{geometry}
+
+\lstset{language=Java, basicstyle=\ttfamily\small, breaklines=true,
+        numbers=left, frame=single,
+        inputencoding=utf8, extendedchars=true,
+        literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+                 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+                 {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+                 {¿}{{?`}}1 {¡}{{!`}}1 {º}{{\textordmasculine}}1
+                 {ª}{{\textordfeminine}}1 {€}{{\texteuro}}1}
+
+\begin{document}
+
+% ============================================================
+% 1. PORTADA
+% ============================================================
+\begin{titlepage}
+  \centering
+  {\Large Programación y Estructuras de Datos Avanzadas\par}
+  {\large Práctica 2: CosteCadenas -- Curso 2026-2027\par}
+  \vspace{2cm}
+  {\large Julen Llop García\par}
+  {\large 54519522T\par}
+  {\large llopjulen@gmail.com\par}
+  \vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+% 2. CUESTIONES TEÓRICAS
+% ============================================================
+\section{Cuestiones teóricas}
+
+\subsection{Idoneidad del algoritmo seleccionado}
+En este problema se nos pide usar un algoritmo de ramificación y poda y la
+idea es encontrar la solución de menor coste. Hay muchas secuencias de
+operaciones que transforman X en Y, pero tienen distintos costes, y se busca
+la de menor coste.
+
+Tenemos distintas alternativas para encontrar las soluciones: podemos borrar,
+sustituir, intercambiar e insertar caracteres, así que podemos usar distintas
+secuencias de pasos para llegar a la misma cadena Y.
+
+Lo bueno de este algoritmo es que se va guardando el mejor coste que se ha
+encontrado hasta el momento. Como los costes no son negativos, el coste de una
+rama solo puede subir según se va construyendo. Por eso, si en cualquier punto
+de una rama el coste ya es mayor o igual que el mejor que tenemos, se descarta
+esa rama sin acabarla. Si encontramos una rama de menor coste, nos quedamos
+con esa.
+
+Si no podáramos, tocaría probar todas las combinaciones, y el número de nodos
+crece exponencialmente con la longitud de las cadenas, porque cada nodo tiene
+varios hijos. Con ramificación y poda, en cuanto una rama se nos va de coste
+se descarta y ya no se sigue por ella, y así se evita explorar la mayor parte
+del árbol.
+
+\subsection{Condiciones de poda y estimación del coste}
+Para podar utilizo la condición $\text{coste} + \text{estimación} \geq
+\text{mejor coste conocido}$. Desde un nodo sé el coste acumulado que llevo,
+pero no sé lo que me falta. La estimación es un mínimo que sé que voy a
+gastar, y me ahorra mirar ramas innecesarias. Se calcula así:
+
+\begin{enumerate}
+  \item Miro lo que me falta por resolver desde $k$ ($k$ es el número de
+        letras de \texttt{actual} que ya coinciden con \texttt{Y}).
+  \item Si a \texttt{actual} le sobran letras respecto a \texttt{Y}, sí o sí
+        tengo que borrar esa diferencia.
+  \item Si a \texttt{actual} le faltan letras respecto a \texttt{Y}, tendré
+        que añadir esa diferencia.
+  \item Si tienen las mismas letras restantes, el mínimo es 0.
+\end{enumerate}
+
+Es una estimación optimista, ya que nunca dice más de lo que falta de verdad:
+sustituir e intercambiar no cambian la longitud de la cadena, y solo la
+cambian el borrado y la inserción.
+
+La poda es válida. Siempre empiezo en 0 y el coste nunca puede bajar, ya que
+solo sumo costes no negativos o me quedo igual. Cuando en algún nodo el coste
+más la estimación es mayor o igual que el mejor coste conocido, esa rama se
+descarta y no se sigue mirando por ahí. Además, como la estimación es
+optimista, nunca se descartaría una rama que llevara a la solución óptima.
+
+Los nodos pendientes de explorar se guardan en una cola de prioridad:
+
+\begin{enumerate}
+  \item Empiezo con el nodo inicial en la cola.
+  \item En un bucle \texttt{while}, en cada vuelta saco el nodo más
+        prometedor (con \texttt{poll()}) y lo exploro.
+  \item Los hijos que pasan la poda se añaden a la cola con \texttt{add}.
+  \item Repito el bucle hasta que la cola queda vacía.
+\end{enumerate}
+
+La cola ordena los nodos por menor coste más estimación, de manera que se
+llega antes a una solución buena y se poda más.
+
+\subsection{Coste computacional}
+Al generar los hijos de un nodo hay distintas posibilidades:
+
+\begin{enumerate}
+  \item Si la letra de \texttt{actual} en la posición $k$ coincide con
+        \texttt{Y[k]}, creo 1 solo hijo, el de avanzar.
+  \item Si no coincide, creo 3 hijos (borrado, sustitución e inserción) y
+        además 1 más por cada intercambio posible. Todos esos hijos que pasan
+        la poda se añaden a la cola de nodos vivos y se van explorando por
+        orden. Los que no la pasan se descartan.
+  \item Si a \texttt{actual} se le acaban las letras, creo 1 solo hijo, el de
+        insertar la letra de \texttt{Y}. Las letras que falten se insertan en
+        los nodos siguientes, de una en una.
+  \item Si a \texttt{Y} se le acaban las letras, creo 1 solo hijo, el de
+        borrar una letra sobrante de \texttt{actual}. Las demás se borran en
+        los nodos siguientes, de una en una.
+\end{enumerate}
+
+Una rama tiene como mucho $n$ pasos, siendo $n$ del orden de $|X| + |Y|$,
+ya que cada paso o sube $k$ o acorta \texttt{actual}, así que no puede haber
+ramas más largas.
+
+En el peor caso, sin podar habría del orden de $A^n$ nodos (coste
+exponencial), con $A$ el número medio de hijos por nodo. La poda no mejora el
+peor caso, porque puede darse una entrada en la que casi ninguna rama se
+descarte, pero en la práctica reduce mucho el número de nodos explorados.   
+
+En la práctica el número de nodos explorados es mucho menor. Por ejemplo,
+para \texttt{sacos} $\to$ \texttt{caso} se extraen solo 26 nodos de la cola
+y 14 de ellos se podan sin generar hijos. En cuanto a la memoria, la cola
+de nodos vivos puede llegar a guardar muchos nodos a la vez, así que en el
+peor caso el consumo de memoria también crece de forma exponencial.
+
+
+\subsection{Alternativas al esquema utilizado}
+El esquema utilizado es Ramificación y Poda. Estas son las alternativas que se
+podrían plantear y por qué no encajan en este problema:
+
+\begin{itemize}
+  \item \textbf{Vuelta Atrás:} se utiliza para encontrar todas las
+        soluciones a un problema. En este problema hay muchas secuencias de
+        operaciones válidas, pero nos interesa la de menor coste. Vuelta atrás
+        exploraría todo el árbol sin usar el coste para descartar ramas, así
+        que es menos eficiente.
+
+  \item \textbf{Voraz:} no sirve, porque un esquema voraz toma una decisión
+        en cada paso y no vuelve atrás. Elegiríamos una acción y ya no
+        probaríamos más, y no se garantiza el coste mínimo.
+
+  \item \textbf{Divide y vencerás:} tampoco serviría, porque necesita partir
+        el problema en partes que se puedan resolver independientemente unas
+        de otras, pero en este problema una acción puede influir en otra,
+        como un intercambio.
+
+  \item \textbf{Programación dinámica:} Se podría utilizar con borrado,
+        inserción y sustitución, ya que se puede resolver con una tabla de 
+        subproblemas formada por los prefijos de X e Y, que se solapan 
+        y se reutilizan. Pero aquí el intercambio de dos letras no adyacentes 
+        modifica las letras que quedan por procesar, de modo que el subproblema 
+        ya no se puede describir solo con la posición en X y en Y y no se puede reducir a
+        una tabla de prefijos. Por eso se usa ramificación y poda.
+\end{itemize}
+
+
+% ============================================================
+% 3. EJEMPLOS DE EJECUCIÓN
+% ============================================================
+\section{Ejemplos de ejecución}
+
+En este trabajo se interpreta la inserción como añadir un carácter a la
+cadena que se está transformando (X), de modo que al final coincida con Y.
+
+\subsection{Ejemplo 1: \texttt{sacos} $\to$ \texttt{caso}}
+Fichero de entrada (X, Y y los costes de borrado, inserción, sustitución
+e intercambio, en ese orden):
+\begin{verbatim}
+sacos
+caso
+1
+1
+1
+1
+\end{verbatim}
+Salida:
+\begin{verbatim}
+sacos
+casos
+caso
+2
+\end{verbatim}
+Queremos llegar de \texttt{sacos} a \texttt{caso}. El algoritmo prueba
+varias formas de hacerlo, pero muestra por pantalla la de menor coste:
+primero se intercambia la \texttt{s} (posición 0) con la \texttt{c}
+(posición 2), con coste 1, y después se borra la \texttt{s} final, que
+sobra, con coste 1. El coste total es 2.
+
+\subsection{Ejemplo 2: \texttt{abc} $\to$ \texttt{xyzwq}}
+Fichero de entrada:
+\begin{verbatim}
+abc
+xyzwq
+1
+1
+1
+1
+\end{verbatim}
+Salida:
+\begin{verbatim}
+abc
+xbc
+xyc
+xyz
+xyzw
+xyzwq
+5
+\end{verbatim}
+En esta segunda prueba las dos palabras no tienen ninguna letra en común.
+El algoritmo muestra la solución de menor coste: tres sustituciones
+(\texttt{a}, \texttt{b} y \texttt{c} por \texttt{x}, \texttt{y} y
+\texttt{z}) y dos inserciones (\texttt{w} y \texttt{q}), coste 5.
+
+\subsection{Ejemplo 3: traza con \texttt{-t}}
+Misma entrada que el ejemplo 1, ejecutado con la opción \texttt{-t}:
+\begin{verbatim}
+Saco: sacos (k=0, coste= 0, estimacion=1)
+   Hijo: Borrado de: s -> acos
+   Hijo: Sustitución de: s por: c -> cacos
+   Hijo: Inserción de: c en: 0 -> csacos
+   Hijo: Intercambio de las letras: s y: c -> casos
+Saco: acos (k=0, coste= 1, estimacion=0)
+   Hijo: Borrado de: a -> cos
+   Hijo: Sustitución de: a por: c -> ccos
+   Hijo: Inserción de: c en: 0 -> cacos
+   Hijo: Intercambio de las letras: a y: c -> caos
+Saco: casos (k=1, coste= 1, estimacion=1)
+   Hijo: Coinciden -> casos
+Saco: cacos (k=1, coste= 1, estimacion=1)
+   Hijo: Coinciden -> cacos
+Saco: casos (k=2, coste= 1, estimacion=1)
+   Hijo: Coinciden -> casos
+Saco: cacos (k=2, coste= 1, estimacion=1)
+   Hijo: Borrado de: c -> caos
+   Hijo: Sustitución de: c por: s -> casos
+   Hijo: Inserción de: s en: 2 -> cascos
+   Hijo: Intercambio de las letras: c y: s -> casoc
+Saco: casos (k=3, coste= 1, estimacion=1)
+   Hijo: Coinciden -> casos
+Saco: ccos (k=1, coste= 2, estimacion=0)
+   Hijo: Borrado de: c -> cos
+   Hijo: Sustitución de: c por: a -> caos
+   Hijo: Inserción de: a en: 1 -> cacos
+Saco: casos (k=4, coste= 1, estimacion=1)
+   Hijo: Borrado de: s -> caso
+Saco: caos (k=1, coste= 2, estimacion=0)
+   Hijo: Coinciden -> caos
+Saco: caos (k=2, coste= 2, estimacion=0)
+   Hijo: Borrado de: o -> cas
+   Hijo: Sustitución de: o por: s -> cass
+   Hijo: Inserción de: s en: 2 -> casos
+   Hijo: Intercambio de las letras: o y: s -> caso
+Saco: caso (k=4, coste= 2, estimacion=0)
+   Solucion con coste 2
+Saco: caos (k=2, coste= 2, estimacion=0)
+   Podado
+Saco: csacos (k=1, coste= 1, estimacion=2)
+   Podado
+Saco: cos (k=0, coste= 2, estimacion=1)
+   Podado
+Saco: casos (k=3, coste= 2, estimacion=1)
+   Podado
+Saco: casoc (k=3, coste= 2, estimacion=1)
+   Podado
+Saco: caos (k=2, coste= 3, estimacion=0)
+   Podado
+Saco: cacos (k=1, coste= 2, estimacion=1)
+   Podado
+Saco: cass (k=3, coste= 3, estimacion=0)
+   Podado
+Saco: caso (k=3, coste= 3, estimacion=0)
+   Podado
+Saco: cascos (k=3, coste= 2, estimacion=2)
+   Podado
+Saco: cas (k=2, coste= 3, estimacion=1)
+   Podado
+Saco: cacos (k=2, coste= 3, estimacion=1)
+   Podado
+Saco: casos (k=3, coste= 3, estimacion=1)
+   Podado
+Saco: cos (k=1, coste= 3, estimacion=1)
+   Podado
+sacos
+casos
+caso
+2
+\end{verbatim}
+En la traza, \texttt{Saco} es el nodo que se extrae de la cola,
+\texttt{Hijo} cada nodo que se añade a la cola, \texttt{Podado} un nodo
+descartado por la condición de poda y \texttt{Solucion} cuando se
+encuentra una solución nueva.
+
+La solución de coste 2 se encuentra en el nodo \texttt{caso} (con
+\texttt{k=4}, es decir, cuando todas sus letras ya coinciden con Y), que es
+el nodo número 12 que se extrae de la cola. A partir de ahí, todos los
+nodos que salen de la cola aparecen como \texttt{Podado}, porque su coste
+más su estimación es mayor o igual que el coste de la mejor solución
+encontrada (2), así que no pueden mejorarla.
+% ============================================================
+% 4. CÓDIGO FUENTE
+% ============================================================
+\section{Código fuente}
+\subsection{CosteCadenas.java}
+\lstinputlisting{CosteCadenas.java}
+\subsection{Entrada.java}
+\lstinputlisting{Entrada.java}
+\subsection{Nodo.java}
+\lstinputlisting{Nodo.java}
+\subsection{RamificacionPoda.java}
+\lstinputlisting{RamificacionPoda.java}
+
+\end{document}
